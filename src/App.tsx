@@ -1,5 +1,5 @@
-import {Streak140,StreakPage140,Market140,MarketLook140,Support140,usePublicMarketLook140} from './Vexa140';
-import {Flame,ShoppingBag,Headphones,Sparkles,Crown,MessageSquarePlus} from 'lucide-react';
+import {Streak140,StreakPage140,Market140,Support140} from './Vexa140';
+import {Headphones,Sparkles,Crown,MessageSquarePlus} from 'lucide-react';
 import {Splash130,Live130,Achievements130,Community130} from './Vexa130';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import type {CSSProperties} from 'react';
@@ -20,8 +20,8 @@ import Vexa14CallHistory from './Vexa14CallHistory';
 import VexaAvatarCropper from './VexaAvatarCropper';
 import VexaAI from './VexaAI';
 import VexaPlus,{VexaAdmin,usePlusStatus} from './VexaPlus';
-import {Image, Trophy, UsersRound, RefreshCw, ShieldCheck} from 'lucide-react';
-import {useLook,Badge,Cosmetics,News,useActive} from './Vexa112';
+import {RefreshCw, ShieldCheck} from 'lucide-react';
+import {useLook,Badge,News,useActive} from './Vexa112';
 
 type Tab='chats'|'find'|'requests'|'profile'|'vexa11'|'calls14'|'ai';
 type ChatRow={id:number;sender_id:string;recipient_id:string;body:string|null;created_at:string;read_at?:string|null;deleted_at?:string|null;media_type?:string|null};
@@ -69,7 +69,6 @@ export default function App(){
  const [availableUpdate,setAvailableUpdate]=useState<{version:string;url:string;notes:string}|null>(null);
  const [updateDismissed,setUpdateDismissed]=useState(false);
  const uid=session?.user.id;
- const myMarketLook140=usePublicMarketLook140(uid||'');
  const [toast132,setToast132]=useState<{sender:string;text:string}|null>(null);
  const openPeer132=useRef<string|null>(null);openPeer132.current=selected?.id||null;
  useEffect(()=>{if(!toast132)return;const t=setTimeout(()=>setToast132(null),4500);return()=>clearTimeout(t)},[toast132]);
