@@ -213,6 +213,8 @@ class MainActivity : ComponentActivity() {
     private fun handleAuthCallback(uri: Uri?) {
         if (uri?.scheme != "com.vexa.chat" || uri.host != "auth" || uri.path != "/callback") return
         val code = uri.getQueryParameter("code") ?: return
+        // Consume the one-time OAuth callback so Activity recreation cannot replay it.
+        intent?.data = null
         val callback = Uri.parse(site).buildUpon().appendQueryParameter("code", code).build().toString()
         web.loadUrl(callback)
     }
@@ -353,8 +355,13 @@ class MainActivity : ComponentActivity() {
             downloadApk(url, userAgent)
         }
 
-        if (savedInstanceState == null) web.loadUrl(site) else web.restoreState(savedInstanceState)
-        if (intent?.data != null) handleAuthCallback(intent.data)
+        val authUri = intent?.data
+        if (authUri?.scheme == "com.vexa.chat" && authUri.host == "auth" && authUri.path == "/callback" && authUri.getQueryParameter("code") != null) {
+            handleAuthCallback(authUri)
+        } else {
+            // Always start at the trusted app origin, not a restored OAuth history entry.
+            web.loadUrl(site)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
