@@ -18,25 +18,26 @@ jobs:
           gradle-version: '8.9'
       - name: Restore signing key
         env:
-          KEY: ${{ secrets.VEXA_KEYSTORE_BASE64 }}
-          PASS: ${{ secrets.VEXA_KEYSTORE_PASSWORD }}
+          SIGNING: ${{ secrets.VEXA_SIGNING }}
         run: |
-          test -n "$KEY" && test -n "$PASS" || { echo "::error::Persistent signing secrets are required"; exit 1; }
-          mkdir -p "$HOME/.android"
-          printf '%s' "$KEY" | base64 -d > "$RUNNER_TEMP/vexa.jks"
+          python3 - <<'PY'
+          import os,json,base64
+          s=json.loads(os.environ['SIGNING'])
+          with open(os.environ['RUNNER_TEMP']+'/vexa.p12','wb') as f: f.write(base64.b64decode(s['key'],validate=True))
+          print('::add-mask::'+s['password'])
+          with open(os.environ['GITHUB_ENV'],'a') as f: f.write('VEXA_PASS='+s['password']+'\n')
+          PY
+      - name: Install build tools
+        run: sdkmanager "build-tools;35.0.0"
       - name: Build and sign
         working-directory: android
-        env:
-          PASS: ${{ secrets.VEXA_KEYSTORE_PASSWORD }}
-          ALIAS: ${{ secrets.VEXA_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.VEXA_KEY_PASSWORD }}
         run: |
           gradle --no-daemon :app:assembleRelease
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/zipalign" -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
-          "$tools/apksigner" sign --ks "$RUNNER_TEMP/vexa.jks" --ks-key-alias "$ALIAS" --ks-pass env:PASS --key-pass env:KEY_PASS --out "$RUNNER_TEMP/Vexa-15.3.apk" "$RUNNER_TEMP/aligned.apk"
-          "$tools/apksigner" verify "$RUNNER_TEMP/Vexa-15.3.apk"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/vexa.p12" --ks-key-alias vexa --ks-pass env:VEXA_PASS --key-pass env:VEXA_PASS --out "$RUNNER_TEMP/Vexa-15.4.apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify --verbose "$RUNNER_TEMP/Vexa-15.4.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: Vexa-signed-APK
-          path: ${{ runner.temp }}/Vexa-15.3.apk
+          path: ${{ runner.temp }}/Vexa-15.4.apk
