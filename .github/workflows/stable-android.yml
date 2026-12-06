@@ -1,4 +1,5 @@
 name: Stable Android release
+# Rebuild with upgraded AndroidX Fragment
 on:
   workflow_dispatch:
   push:
