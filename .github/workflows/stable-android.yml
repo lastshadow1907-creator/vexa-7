@@ -15,7 +15,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -31,7 +30,10 @@ jobs:
           with open(os.environ['GITHUB_ENV'],'a') as f: f.write('VEXA_PASS='+s['password']+'\n')
           PY
       - name: Install build tools
-        run: sdkmanager "build-tools;35.0.0"
+        run: |
+          if [ ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35"
+          fi
       - name: Generate ringtone resources
         run: python3 scripts/vexa-ring141.py
       - name: Build and sign
