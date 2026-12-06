@@ -87,7 +87,7 @@ export default function EnhancedChat({ userId, peerId, clearedAt, peerName,forwa
   const [effect,setEffect]=useState('');
   const [showEffects,setShowEffects]=useState(false);
   const [playingEffect,setPlayingEffect]=useState<{id:number;kind:string}|null>(null);
-  useEffect(()=>{if(!playingEffect)return;const timer=setTimeout(()=>setPlayingEffect(null),3500);return()=>clearTimeout(timer)},[playingEffect]);
+
   const seenEffects=useRef(new Set<number>());
   const firstLoad=useRef(true);
   const signedCache=useRef(new Map<string,{url:string;until:number}>());
@@ -175,7 +175,7 @@ export default function EnhancedChat({ userId, peerId, clearedAt, peerName,forwa
     const rows = ((data || []) as Msg[]).reverse();
     if(!firstLoad.current){const fresh=rows.filter(m=>!seenEffects.current.has(m.id)&&!m.deleted_at&&m.effect&&['heart','confetti','spark','gold','aurora'].includes(m.effect));const last=fresh[fresh.length-1];if(last)setPlayingEffect({id:last.id,kind:last.effect!});}
     seenEffects.current=new Set(rows.map(m=>m.id));firstLoad.current=false;
-    save132(chatKey,rows);
+    if(!light)save132(chatKey,rows);
     setMessages(old=>JSON.stringify(old)===JSON.stringify(rows)?old:rows);
     // Mark only messages belonging to the authenticated recipient, via a narrow RPC.
     if (document.visibilityState === 'visible' && currentChat.current === chatKey &&
@@ -186,7 +186,7 @@ export default function EnhancedChat({ userId, peerId, clearedAt, peerName,forwa
         setError('Okundu bilgisi güncellenemedi: ' + readError.message);
       }
     }
-    const pathsChanged=rows.some(m=>m.media_path&&!signedCache.current.has(m.media_path));
+    const pathsChanged=rows.some(m=>m.media_path&&(!signedCache.current.has(m.media_path)||(signedCache.current.get(m.media_path)?.until??0)<=Date.now()));
     if(light&&!pathsChanged&&Date.now()-aux132.current<15000)return;
     aux132.current=Date.now();
     const fav = await supabase.from('vexa8_starred_messages').select('message_id').eq('user_id',userId);
@@ -234,15 +234,15 @@ export default function EnhancedChat({ userId, peerId, clearedAt, peerName,forwa
     setDraft(''); setReply(null); setEdit(null); setFile(null);
     setError(''); setChatSearch(''); setShowSearch(false); setOpenActions(null); setShowStarred(false);
     void load();
-    let debounce:ReturnType<typeof setTimeout>|undefined;const refresh=()=>{clearTimeout(debounce);debounce=setTimeout(()=>void load(),120)};
+    let subscribed=false;let debounce:ReturnType<typeof setTimeout>|undefined;const refresh=()=>{clearTimeout(debounce);debounce=setTimeout(()=>void load(),120)};
     const channel = supabase.channel(`vexa-chat-${[userId, peerId].sort().join('-')}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'vexa_message_reactions' }, refresh)
-      .subscribe(status=>{if(status==='SUBSCRIBED')refresh()});
+      .subscribe(status=>{subscribed=status==='SUBSCRIBED';if(subscribed)refresh()});
     window.addEventListener('online',refresh);
     let checking=false;let stopped=false;
     const check=async()=>{if(stopped||checking||!navigator.onLine||document.visibilityState!=='visible')return;checking=true;try{await load(true)}finally{checking=false}};
-    const fallback=window.setInterval(()=>void check(),2500);
+    let lastPoll=0;const fallback=window.setInterval(()=>{if(Date.now()-lastPoll<(subscribed?15000:2500))return;lastPoll=Date.now();void check()},2500);
     const visible=()=>{if(document.visibilityState==='visible')void check()};
     document.addEventListener('visibilitychange',visible);window.addEventListener('focus',visible);
     return () => { stopped=true;clearInterval(fallback);document.removeEventListener('visibilitychange',visible);window.removeEventListener('focus',visible);window.removeEventListener('online',refresh);clearTimeout(debounce);void supabase.removeChannel(channel); };
@@ -268,7 +268,7 @@ export default function EnhancedChat({ userId, peerId, clearedAt, peerName,forwa
         });
       } finally { pending = false; }
     };
-    const timer = window.setInterval(() => void refreshReceipts(), 5000);
+    const timer = window.setInterval(() => void refreshReceipts(), 12000);
     window.addEventListener('online',refreshReceipts);
     document.addEventListener('visibilitychange',refreshReceipts);
     return () => { active=false; window.clearInterval(timer); window.removeEventListener('online',refreshReceipts); document.removeEventListener('visibilitychange',refreshReceipts); };
