@@ -1,9 +1,6 @@
 name: Stable Android release
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '.github/workflows/stable-android.yml'
 permissions:
   contents: write
 jobs:
