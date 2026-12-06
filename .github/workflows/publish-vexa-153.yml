@@ -1,0 +1,26 @@
+name: Publish Vexa 15.3
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-vexa-153.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download successful Android build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 47700368469 --repo "$GITHUB_REPOSITORY" --name Vexa-debug-APK --dir apk
+      - name: Publish update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=$(find apk -name '*.apk' -type f | head -n 1)
+          test -n "$apk"
+          cp "$apk" Vexa-15.3.apk
+          gh release create v15.3 Vexa-15.3.apk --repo "$GITHUB_REPOSITORY" --target 2e817a3da8e8bc33947374dc70bf8f67879b58e3 --title "Vexa 15.3" --notes "Yeni arama ekranı, görüşme kontrolleri ve Plus tasarımı." --latest
