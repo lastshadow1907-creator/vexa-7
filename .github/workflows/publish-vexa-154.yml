@@ -1,0 +1,21 @@
+name: Publish Vexa 15.4
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-vexa-154.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and publish verified APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh run download 47703717836 -n Vexa-signed-APK -D dist
+          test -s dist/Vexa-15.4.apk
+          gh release create v15.4 dist/Vexa-15.4.apk --target bf7ba85d310cd810ac6fc425aaab26dcfe1d770f --title "Vexa 15.4" --notes "Signed APK for installation testing." --prerelease --latest=false
