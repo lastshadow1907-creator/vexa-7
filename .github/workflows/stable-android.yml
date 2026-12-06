@@ -24,11 +24,14 @@ jobs:
         run: |
           python3 - <<'PY'
           import os,json,base64
-          s=json.loads(os.environ['SIGNING'])
+          s,_=json.JSONDecoder().raw_decode(os.environ['SIGNING'].lstrip('\ufeff \r\n\t'))
+          assert isinstance(s,dict) and 'key' in s and 'password' in s
           with open(os.environ['RUNNER_TEMP']+'/vexa.p12','wb') as f: f.write(base64.b64decode(s['key'],validate=True))
           print('::add-mask::'+s['password'])
           with open(os.environ['GITHUB_ENV'],'a') as f: f.write('VEXA_PASS='+s['password']+'\n')
           PY
+      - name: Validate signing key
+        run: keytool -list -keystore "$RUNNER_TEMP/vexa.p12" -storepass:env VEXA_PASS -alias vexa >/dev/null
       - name: Install build tools
         run: |
           if [ ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]; then
