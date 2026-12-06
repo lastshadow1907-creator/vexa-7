@@ -1,8 +1,5 @@
 name: Publish Vexa 15.3
 on:
-  push:
-    paths:
-      - '.github/workflows/publish-vexa-153.yml'
   workflow_dispatch:
 permissions:
   contents: write
