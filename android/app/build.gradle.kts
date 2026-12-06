@@ -33,6 +33,7 @@ android {
 }
 
 dependencies {
+    implementation("androidx.fragment:fragment:1.8.5")
     implementation("com.google.firebase:firebase-messaging:24.1.0")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-ktx:1.9.3")
