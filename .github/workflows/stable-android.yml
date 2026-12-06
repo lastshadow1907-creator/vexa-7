@@ -1,6 +1,9 @@
 name: Stable Android release
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/stable-android.yml']
 permissions:
   contents: write
 jobs:
@@ -29,6 +32,8 @@ jobs:
           PY
       - name: Install build tools
         run: sdkmanager "build-tools;35.0.0"
+      - name: Generate ringtone resources
+        run: python3 scripts/vexa-ring141.py
       - name: Build and sign
         working-directory: android
         run: |
