@@ -5,7 +5,7 @@ import {supabase} from './supabase';
 type Identity={user_id:string;handle:string;tag_number:number;created_at:string};
 export function useVexaIdentity(userId:string|undefined){
  const [identity,setIdentity]=useState<Identity|null>(null);
- useEffect(()=>{if(!userId){setIdentity(null);return;}let alive=true;void supabase.from('vexa91_identity').select('user_id,handle,tag_number,created_at').eq('user_id',userId).maybeSingle().then(({data})=>{if(alive)setIdentity(data as Identity|null)});return()=>{alive=false}},[userId]);
+ useEffect(()=>{if(!userId){setIdentity(null);return;}let alive=true;const reload=()=>void supabase.from('vexa91_identity').select('user_id,handle,tag_number,created_at').eq('user_id',userId).maybeSingle().then(({data})=>{if(alive)setIdentity(data as Identity|null)});reload();window.addEventListener('vexa-tag-updated',reload);return()=>{alive=false;window.removeEventListener('vexa-tag-updated',reload)}},[userId]);
  return identity;
 }
 export function VexaIdentity({userId}:{userId:string}){
@@ -39,6 +39,6 @@ export function VexaTagEditor({userId}:{userId:string}){
  const [premium,setPremium]=useState(false),[handle,setHandle]=useState(''),[number,setNumber]=useState(''),[info,setInfo]=useState('');
  useEffect(()=>{if(identity){setHandle(identity.handle);setNumber(String(identity.tag_number).padStart(4,'0'))}},[identity]);
  useEffect(()=>{void supabase.from('vexa9_accounts').select('premium_until').eq('user_id',userId).maybeSingle().then(({data})=>setPremium(!!data?.premium_until&&new Date(data.premium_until)>new Date()))},[userId]);
- async function change(){setInfo('');const {error}=await supabase.rpc('vexa91_change_tag',{p_handle:handle.toLowerCase(),p_number:Number(number)});setInfo(error?.message||'Etiket değiştirildi. Güncel halini görmek için sayfayı yenile.');}
+ async function change(){setInfo('');const {error}=await supabase.rpc('vexa91_change_tag',{p_handle:handle.toLowerCase(),p_number:Number(number)});if(error){setInfo(error.message);return;}const {data,error:verifyError}=await supabase.from('vexa91_identity').select('handle,tag_number').eq('user_id',userId).maybeSingle();if(verifyError||data?.handle!==handle.toLowerCase()||data?.tag_number!==Number(number)){setInfo('Etiket değişikliği doğrulanamadı.');return;}window.dispatchEvent(new Event('vexa-tag-updated'));setInfo('Etiket değiştirildi.');}
  return <div className="vexa9-settings"><h3>Etiket özelleştirme</h3><p className="hint">Otomatik etiket herkese ücretsiz. Değiştirme şu an Premium ile kullanılabilir. İki ödüllü reklam seçeneği, doğrulama altyapısı kurulunca açılacak.</p><input aria-label="Etiket adı" disabled={!premium} value={handle} onChange={e=>setHandle(e.target.value.toLowerCase())} maxLength={20}/><input aria-label="Etiket numarası" disabled={!premium} value={number} onChange={e=>setNumber(e.target.value.replace(/\D/g,'').slice(0,4))} maxLength={4}/><button disabled={!premium||handle.length<3||!Number(number)} onClick={()=>void change()}>Etiketi değiştir</button>{info&&<p className="hint">{info}</p>}</div>;
 }
