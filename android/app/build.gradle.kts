@@ -12,8 +12,8 @@ android {
         applicationId = "com.vexa.chat"
         minSdk = 26
         targetSdk = 35
-        versionCode = 15400
-        versionName = "15.4"
+        versionCode = 16000
+        versionName = "16.0"
     }
 
     buildTypes {
